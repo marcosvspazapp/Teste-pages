@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Obsidian Grok Task Manager</title>
+  <style>
+    :root{--bg:#080910;--panel:#11151d;--line:#30363d;--text:#c9d1d9;--muted:#8b949e;--blue:#79c0ff;--purple:#d2a8ff;--green:#3fb950}
+    *{box-sizing:border-box} body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 100%,#111425,#050508 70%);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.25;background-image:radial-gradient(#fff 1px,transparent 1px);background-size:37px 37px}
+    .layout{position:relative;width:min(1240px,calc(100% - 24px));margin:auto;padding:24px 0;display:grid;grid-template-columns:250px minmax(0,680px) 280px;gap:16px}
+    .panel,.app{background:rgba(17,21,29,.92);border:1px solid var(--line);border-radius:12px;box-shadow:0 20px 40px #0008}
+    .panel{padding:16px;position:sticky;top:24px;height:max-content}.app{padding:20px}
+    h2{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:0 0 14px}
+    .tabs,.pomoModes,.days{display:flex;gap:6px}.tabs{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px;overflow:auto}
+    button,select,input,textarea{font:inherit}button{cursor:pointer}
+    .tab,.mode,.day,.iconBtn{border:1px solid var(--line);background:#161b22;color:var(--muted);border-radius:6px;padding:8px 10px}
+    .tab.active,.mode.active{color:var(--blue);border-color:var(--blue)}.tab.history{margin-left:auto;color:var(--purple)}
+    .add{border:1px dashed var(--line);background:transparent;color:var(--blue);border-radius:6px;padding:7px 12px}
+    .controls{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:12px}
+    .danger{border:0;background:none;color:#f85149}
+    form{display:flex;flex-direction:column;gap:10px;padding:14px;background:#0d1117;border:1px solid var(--line);border-radius:8px;margin-bottom:14px}
+    .row{display:flex;gap:8px}input[type=text],input[type=number],select,textarea{background:#161b22;border:1px solid var(--line);color:var(--text);border-radius:6px;padding:10px;outline:none}
+    input:focus,select:focus,textarea:focus{border-color:var(--blue)}input[type=text]{flex:1}
+    .submit{border:0;border-radius:6px;background:#238636;color:#fff;font-weight:700;padding:10px 16px}.repeat{display:flex;align-items:center;gap:8px}
+    .day{padding:6px 8px}.day.active{background:var(--blue);color:#000;border-color:var(--blue)}
+    ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.task{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0d1117;border:1px solid var(--line);border-radius:8px;padding:12px}
+    .taskLeft{display:flex;align-items:center;gap:10px;min-width:0}.taskTitle{overflow-wrap:anywhere}.task.completed .taskTitle{text-decoration:line-through;color:var(--muted)}
+    .badge{margin-left:6px;font-size:11px;color:var(--blue);border:1px solid #58a6ff55;border-radius:4px;padding:2px 5px}
+    .delete{border:0;background:none;color:var(--muted);font-size:17px}.delete:hover{color:#f85149}
+    .empty{text-align:center;color:var(--muted);padding:18px}
+    .ring{position:relative;width:180px;height:180px;margin:0 auto 14px}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}circle{fill:none;stroke-width:8}.bg{stroke:#21262d}.fg{stroke:var(--blue);stroke-linecap:round}
+    .clock{position:absolute;inset:0;display:flex;flex-direction:center;flex-direction:column;align-items:center;justify-content:center;font-size:38px;font-weight:650}.clock small{font-size:12px;color:var(--muted)}
+    .pomoActions{display:flex;justify-content:center;gap:8px}.primary{background:#238636;border:0;color:#fff}.count{text-align:center;color:var(--muted);font-size:12px;margin-top:12px}
+    .noteTabs{display:flex;gap:5px;overflow:auto;margin-bottom:8px}.noteTab{border:1px solid transparent;background:transparent;color:var(--muted);border-radius:6px;padding:6px 8px}.noteTab.active{border-color:var(--line);background:#161b22;color:var(--blue)}
+    textarea{width:100%;height:55vh;resize:vertical}.noteStatus{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:7px}
+    [hidden]{display:none!important}
+    @media(max-width:1050px){.layout{grid-template-columns:minmax(0,680px);max-width:680px}.panel{position:static}.app{order:1}.panel:first-of-type{order:2}.panel:last-of-type{order:3}.ring{width:150px;height:150px}}
+    @media(max-width:600px){body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}.layout{width:calc(100% - 20px);padding:10px 0}.app,.panel{padding:14px}.row{flex-direction:column}.row>*{width:100%}.tabs{padding-right:2px}.tab{flex:0 0 auto}.repeat{align-items:flex-start}.repeat select{max-width:180px}.days{flex-wrap:wrap}.day{min-height:40px}.task{padding:10px}.submit{min-height:44px}input,select{font-size:16px}}
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside class="panel">
+    <h2>🍅 Pomodoro</h2>
+    <div class="pomoModes"><button class="mode active" data-mode="focus">Foco</button><button class="mode" data-mode="short">Pausa</button><button class="mode" data-mode="long">Longa</button></div>
+    <div class="ring"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" id="ring" cx="50" cy="50" r="44"/></svg><div class="clock"><span id="clock">25:00</span><small id="clockLabel">Foco</small></div></div>
+    <div class="pomoActions"><button class="iconBtn primary" id="pomoToggle">Iniciar</button><button class="iconBtn" id="pomoReset">↺</button><button class="iconBtn" id="pomoSkip">⏭</button></div>
+    <div class="count" id="pomoCount">Ciclos concluídos hoje: 0</div>
+  </aside>
+  <main class="app">
+    <div class="tabs" id="tabs"><button class="add" id="addTab">+</button></div>
+    <div class="controls"><span id="tabInfo"></span><button class="danger" id="deleteTab">Excluir esta aba</button><button class="danger" id="clearHistory" hidden>Limpar histórico</button></div>
+    <form id="taskForm">
+      <div class="row"><input id="taskTitle" type="text" placeholder="O que você precisa fazer?" required autocomplete="off"><button class="submit">Adicionar</button></div>
+      <div class="repeat"><label>Repetição:</label><select id="repeat"><option value="none">Sem repetição</option><option value="daily">Diariamente</option><option value="custom">A cada X dias</option><option value="weekdays">Segunda a Sexta</option><option value="specific">Dias da semana</option></select><span id="intervalWrap" hidden><input id="interval" type="number" min="2" value="2" style="width:65px"> dias</span></div>
+      <div class="days" id="days" hidden><button type="button" class="day" data-day="1">Seg</button><button type="button" class="day" data-day="2">Ter</button><button type="button" class="day" data-day="3">Qua</button><button type="button" class="day" data-day="4">Qui</button><button type="button" class="day" data-day="5">Sex</button><button type="button" class="day" data-day="6">Sáb</button><button type="button" class="day" data-day="0">Dom</button></div>
+    </form>
+    <ul id="tasks"></ul>
+  </main>
+  <aside class="panel">
+    <h2>📝 Bloco de notas</h2><div class="noteTabs" id="noteTabs"><button class="add" id="addNote">+</button></div>
+    <div class="controls"><span>Duplo clique para renomear</span><button class="danger" id="deleteNote">Excluir</button></div>
+    <textarea id="notes" placeholder="Anote o que quiser aqui..." spellcheck="false"></textarea><div class="noteStatus"><span id="noteSaved">Salvo automaticamente</span><span id="noteCount">0 caracteres</span></div>
+  </aside>
+</div>
+<script>
+const HISTORY="__historico__",KEY="obsidian_grok_todo";
+let state=JSON.parse(localStorage.getItem(KEY)||"null")||{activeTab:"Geral",tabs:["Geral","Academia","Trabalho","Jogos"],tasks:[]};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(state));render()};
+function addDays(n,base=new Date()){return new Date(base.getFullYear(),base.getMonth(),base.getDate()+n)}
+function nextReturn(t){if(t.repeat==="daily")return addDays(1);if(t.repeat==="custom")return addDays(+t.interval||2);if(t.repeat==="weekdays")for(let n=1;n<=7;n++){let d=addDays(n);if(d.getDay()>0&&d.getDay()<6)return d}if(t.repeat==="specific")for(let n=1;n<=7;n++){let d=addDays(n);if((t.days||[]).includes(d.getDay()))return d}return null}
+function processReturns(){let changed=false,stateNow=Date.now();state.tasks.forEach(t=>{if(t.completed&&t.returnAt&&stateNow>=t.returnAt){t.completed=false;t.completedAt=null;t.returnAt=null;changed=true}});if(changed)save()}
+function render(){
+ const hist=state.activeTab===HISTORY,tabs=document.querySelector("#tabs"),add=document.querySelector("#addTab");tabs.querySelectorAll(".tab").forEach(b=>b.remove());
+ state.tabs.forEach(name=>{let b=document.createElement("button");b.className="tab"+(name===state.activeTab?" active":"");b.textContent=name;b.onclick=()=>{state.activeTab=name;save()};tabs.insertBefore(b,add)});
+ let hb=document.createElement("button"),count=state.tasks.filter(t=>t.completed).length;hb.className="tab history"+(hist?" active":"");hb.textContent="📜 Histórico"+(count?" ("+count+")":"");hb.onclick=()=>{state.activeTab=HISTORY;save()};tabs.appendChild(hb);
+ tabInfo.textContent=hist?"Tarefas concluídas":"Aba ativa: "+state.activeTab;deleteTab.hidden=hist;clearHistory.hidden=!hist;taskForm.hidden=hist;
+ let list=document.querySelector("#tasks");list.innerHTML="";let tasks=hist?state.tasks.filter(t=>t.completed).sort((a,b)=>b.completedAt-a.completedAt):state.tasks.filter(t=>t.tab===state.activeTab&&!t.completed);
+ if(!tasks.length){list.innerHTML='<li class="empty">'+(hist?"Nenhuma tarefa concluída ainda.":"Nenhuma tarefa nesta aba.")+"</li>";return}
+ tasks.forEach(t=>{let li=document.createElement("li"),repeat=["daily","custom","weekdays","specific"].includes(t.repeat);li.className="task"+(t.completed?" completed":"");li.innerHTML='<div class="taskLeft"><input type="checkbox" '+(t.completed?"checked":"")+'><span class="taskTitle">'+esc(t.title)+(repeat?'<span class="badge">🔄 recorrente</span>':"")+'</span></div><button class="delete">✕</button>';li.querySelector("input").onchange=()=>toggleTask(t.id);li.querySelector(".delete").onclick=()=>{state.tasks=state.tasks.filter(x=>x.id!==t.id);save()};list.appendChild(li)})
+}
+function toggleTask(id){let t=state.tasks.find(x=>x.id===id);if(!t)return;if(!t.completed){t.completed=true;t.completedAt=Date.now();let d=nextReturn(t);t.returnAt=d?d.getTime():null}else{t.completed=false;t.completedAt=null;t.returnAt=null}save()}
+addTab.onclick=()=>{let name=prompt("Nome da nova aba:");if(!name||!name.trim())return;name=name.trim();if(name==="Histórico"||state.tabs.includes(name)){alert(state.tabs.includes(name)?"Já existe uma aba com esse nome.":"Esse nome é reservado.");return}state.tabs.push(name);state.activeTab=name;save()};
+deleteTab.onclick=()=>{if(state.tabs.length<=1)return alert("Você precisa ter pelo menos uma aba.");if(confirm('Excluir a aba "'+state.activeTab+'" e suas tarefas?')){state.tasks=state.tasks.filter(t=>t.tab!==state.activeTab);state.tabs=state.tabs.filter(t=>t!==state.activeTab);state.activeTab=state.tabs[0];save()}};
+clearHistory.onclick=()=>{if(confirm("Apagar todas as tarefas do histórico?")){state.tasks=state.tasks.filter(t=>!t.completed);save()}};
+repeat.onchange=()=>{intervalWrap.hidden=repeat.value!=="custom";days.hidden=repeat.value!=="specific"};
+document.querySelectorAll(".day").forEach(b=>b.onclick=()=>b.classList.toggle("active"));
+taskForm.onsubmit=e=>{e.preventDefault();let title=taskTitle.value.trim();if(!title||state.activeTab===HISTORY)return;let days=[...document.querySelectorAll(".day.active")].map(b=>+b.dataset.day);state.tasks.push({id:Date.now().toString(),tab:state.activeTab,title,completed:false,completedAt:null,returnAt:null,repeat:repeat.value,interval:+interval.value,days});save();taskTitle.value="";repeat.value="none";intervalWrap.hidden=true;days.hidden=true;document.querySelectorAll(".day").forEach(b=>b.classList.remove("active"))};
+if(!state.tabs.includes(state.activeTab)&&state.activeTab!==HISTORY)state.activeTab=state.tabs[0];processReturns();save();
+
+const P={focus:[25*60,"Foco"],short:[5*60,"Pausa curta"],long:[15*60,"Pausa longa"]},PKEY="obsidian_grok_pomo";let p=JSON.parse(localStorage.getItem(PKEY)||"null")||{mode:"focus",remaining:P.focus[0],end:null,cycles:0,day:new Date().toISOString().slice(0,10)};
+const ring=document.querySelector("#ring"),R=276.46;ring.style.strokeDasharray=R;
+function fmt(n){n=Math.max(0,Math.ceil(n));return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0")}
+function rem(){return p.end?(p.end-Date.now())/1000:p.remaining}
+function renderP(){let [total,label]=P[p.mode],n=rem();clock.textContent=fmt(n);clockLabel.textContent=label;pomoToggle.textContent=p.end?"Pausar":"Iniciar";pomoCount.textContent="Ciclos concluídos hoje: "+p.cycles;ring.style.strokeDashoffset=R*(1-n/total);document.querySelectorAll(".mode").forEach(b=>b.classList.toggle("active",b.dataset.mode===p.mode));document.title=p.end?fmt(n)+" · "+label:"Obsidian Grok Task Manager"}
+function saveP(){localStorage.setItem(PKEY,JSON.stringify(p))}
+let timer;
+function pauseP(){p.remaining=Math.max(0,rem());p.end=null;clearInterval(timer);saveP();renderP()}
+pomoToggle.onclick=()=>{if(p.end)return pauseP();p.end=Date.now()+p.remaining*1000;timer=setInterval(()=>{if(rem()<=0){clearInterval(timer);beep();if(p.mode==="focus"){p.cycles++;p.mode=p.cycles%4===0?"long":"short"}else p.mode="focus";p.remaining=P[p.mode][0];p.end=null;saveP();renderP()}else renderP()},250);saveP();renderP()};
+document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+function setMode(m){clearInterval(timer);p.mode=m;p.remaining=P[m][0];p.end=null;saveP();renderP()}pomoReset.onclick=()=>setMode(p.mode);pomoSkip.onclick=()=>setMode(p.mode==="focus"?"short":"focus");
+function beep(){try{let c=new(window.AudioContext||window.webkitAudioContext),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.12;o.connect(g);g.connect(c.destination);o.start();setTimeout(()=>o.stop(),180)}catch(e){}}
+if(p.end&&p.end>Date.now())timer=setInterval(()=>{if(rem()<=0)pomoToggle.click();else renderP()},250);renderP();
+
+const NK="obsidian_grok_notes_tabs";let notes=JSON.parse(localStorage.getItem(NK)||"null")||{active:"n1",tabs:[{id:"n1",name:"Notas",text:localStorage.getItem("obsidian_grok_notes")||""}]};if(!notes.tabs.some(t=>t.id===notes.active))notes.active=notes.tabs[0].id;const cur=()=>notes.tabs.find(t=>t.id===notes.active);
+function noteSave(){localStorage.setItem(NK,JSON.stringify(notes));noteSaved.textContent="Salvo automaticamente"}function noteCount(){noteCountEl.textContent=notes.value.length+" caracteres"}let noteCountEl=document.querySelector("#noteCount");
+function renderNotes(){let bar=document.querySelector("#noteTabs"),add=document.querySelector("#addNote");bar.querySelectorAll(".noteTab").forEach(b=>b.remove());notes.tabs.forEach(t=>{let b=document.createElement("button");b.className="noteTab"+(t.id===notes.active?" active":"");b.textContent=t.name;b.onclick=()=>{cur().text=notes.value;notes.active=t.id;noteSave();renderNotes()};b.ondblclick=()=>{let n=prompt("Novo nome:",t.name);if(n&&n.trim()){t.name=n.trim();noteSave();renderNotes()}};bar.insertBefore(b,add)});document.querySelector("#notes").value=cur().text;noteCount()}
+let debounce;notesArea=document.querySelector("#notes");notesArea.oninput=()=>{noteSaved.textContent="Salvando...";noteCount();clearTimeout(debounce);debounce=setTimeout(()=>{cur().text=notesArea.value;noteSave()},400)};
+addNote.onclick=()=>{let name=prompt("Nome da nova aba de notas:");if(!name||!name.trim())return;cur().text=notesArea.value;notes.tabs.push({id:"n"+Date.now(),name:name.trim(),text:""});notes.active=notes.tabs.at(-1).id;noteSave();renderNotes();notesArea.focus()};
+deleteNote.onclick=()=>{if(notes.tabs.length<=1)return alert("Você precisa ter pelo menos uma aba.");let t=cur();if(!confirm('Excluir a aba "'+t.name+'" e seu texto?'))return;let i=notes.tabs.indexOf(t);notes.tabs.splice(i,1);notes.active=notes.tabs[Math.max(0,i-1)].id;noteSave();renderNotes()};
+renderNotes();setInterval(processReturns,60000);
+</script>
+</body>
+</html>
